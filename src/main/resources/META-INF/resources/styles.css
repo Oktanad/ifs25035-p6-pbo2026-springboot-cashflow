@@ -1,0 +1,127 @@
+/* ===== Warna dengan kontras cukup (aksesibilitas) ===== */
+:root {
+    --lumo-secondary-text-color: #374151;
+    --lumo-body-text-color: #111827;
+    --lumo-primary-text-color: #1D4ED8;
+    --lumo-success-text-color: #166534;
+    --lumo-error-text-color: #B91C1C;
+}
+
+vaadin-text-field input::placeholder,
+vaadin-password-field input::placeholder,
+vaadin-combo-box input::placeholder {
+    color: #4B5563;
+    opacity: 1;
+}
+
+vaadin-text-field::part(label),
+vaadin-password-field::part(label),
+vaadin-combo-box::part(label) {
+    color: #374151;
+}
+
+vaadin-text-field,
+vaadin-password-field,
+vaadin-combo-box {
+    --lumo-secondary-text-color: #374151;
+    --lumo-contrast-60pct: #4B5563;
+}
+
+p {
+    color: #374151;
+}
+
+a,
+a:visited {
+    color: #1D4ED8;
+}
+
+/* ===== Cursor pointer pada kontrol interaktif ===== */
+vaadin-button,
+vaadin-menu-bar-item,
+vaadin-menu-bar-button,
+vaadin-context-menu-item,
+vaadin-tab,
+vaadin-drawer-toggle,
+vaadin-upload-button,
+vaadin-side-nav-item,
+vaadin-grid-sorter,
+vaadin-checkbox,
+a,
+.clickable {
+    cursor: pointer;
+}
+
+vaadin-button[disabled],
+vaadin-grid-sorter[disabled] {
+    cursor: not-allowed;
+}
+
+/* ===== Dialog modal: header primer, footer abu-abu, tombol di kanan ===== */
+vaadin-dialog-overlay::part(header) {
+    background: #2563EB;
+    color: #FFFFFF;
+}
+
+vaadin-dialog-overlay::part(title) {
+    color: #FFFFFF;
+}
+
+vaadin-dialog-overlay::part(footer) {
+    background: #F3F4F6;
+    border-top: 1px solid #D1D5DB;
+    justify-content: flex-end;
+}
+
+/* ===== Indikator loading global (glowing bar) ===== */
+.v-loading-indicator {
+    height: 4px;
+    background: linear-gradient(90deg, #2563EB, #60A5FA, #2563EB);
+    box-shadow: 0 0 10px #2563EB;
+}
+
+/* Sembunyikan teks "Online" bawaan Vaadin (loading bar tetap jalan) */
+vaadin-connection-indicator .v-status-message {
+    display: none;
+}
+
+/* ===== Kartu ===== */
+.page-card {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    padding: 1.25rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.summary-card {
+    flex: 1 1 180px;
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    padding: 1rem;
+}
+
+.summary-card .label {
+    font-size: 0.8rem;
+    color: #374151;
+}
+
+.summary-card .value {
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.income {
+    color: #15803D;
+}
+
+.expense {
+    color: #B91C1C;
+}
+
+.proof-thumb {
+    height: 40px;
+    border-radius: 6px;
+    cursor: pointer;
+}
