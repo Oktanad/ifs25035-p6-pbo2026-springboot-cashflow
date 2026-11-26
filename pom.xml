@@ -12,10 +12,10 @@
     </parent>
 
     <groupId>org.delcom</groupId>
-    <artifactId>ifs25035-p5-pbo2026-springboot-cashflow</artifactId>
+    <artifactId>ifs25035-p6-pbo2026-springboot-cashflow</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>ifs25035-p5-pbo2026-springboot-cashflow</name>
-    <description>Cashflow - Praktikum 5 PBO 2026</description>
+    <name>ifs25035-p6-pbo2026-springboot-cashflow</name>
+    <description>Cashflow - Praktikum 6 PBO 2026</description>
 
     <properties>
         <java.version>25</java.version>

@@ -1,6 +1,6 @@
 spring:
   application:
-    name: ifs25035-p5-pbo2026-springboot-cashflow
+    name: ifs25035-p6-pbo2026-springboot-cashflow
   datasource:
     url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_DATABASE}
     username: ${DB_USERNAME}
@@ -16,18 +16,9 @@ spring:
       quiet-period: 400ms
     liveload:
       enabled: true
-  web:
-    resources:
-      cache:
-        cachecontrol:
-          max-age: 7d
 
 server:
   port: ${APP_PORT:${PORT:8080}}
-  compression:
-    enabled: true
-    min-response-size: 1024
-    mime-types: text/html,text/css,text/javascript,application/javascript,application/json
   servlet:
     session:
       timeout: 8h
