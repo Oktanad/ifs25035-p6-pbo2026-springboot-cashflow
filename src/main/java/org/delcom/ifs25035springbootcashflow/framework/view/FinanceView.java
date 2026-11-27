@@ -1,6 +1,7 @@
 package org.delcom.ifs25035springbootcashflow.framework.view;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -16,6 +17,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
+import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.data.value.ValueChangeMode;
@@ -24,39 +26,48 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.streams.UploadHandler;
 import org.delcom.ifs25035springbootcashflow.adapter.presenter.FinancePresenter;
 import org.delcom.ifs25035springbootcashflow.adapter.storage.FileStorage;
+import org.delcom.ifs25035springbootcashflow.domain.entity.AiGeneratedTransaction;
 import org.delcom.ifs25035springbootcashflow.domain.entity.SortOption;
 import org.delcom.ifs25035springbootcashflow.domain.entity.Transaction;
 import org.delcom.ifs25035springbootcashflow.domain.entity.TransactionType;
+import org.delcom.ifs25035springbootcashflow.domain.entity.TransactionTypeFilter;
 import org.delcom.ifs25035springbootcashflow.domain.entity.User;
 import org.delcom.ifs25035springbootcashflow.domain.exception.DomainException;
 import org.delcom.ifs25035springbootcashflow.domain.repository.IUserRepository;
 import org.delcom.ifs25035springbootcashflow.framework.auth.AuthSession;
+import org.delcom.ifs25035springbootcashflow.usecase.FinanceAiUseCase;
 import org.delcom.ifs25035springbootcashflow.usecase.FinanceUseCase;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 @Route(value = "", layout = MainLayout.class)
 @PageTitle("Cashflow")
 public class FinanceView extends VerticalLayout {
 
     private final FinanceUseCase finance;
+    private final FinanceAiUseCase financeAi;
     private final FinancePresenter presenter;
     private final FileStorage storage;
     private final User user;
 
     private final Grid<Transaction> grid = new Grid<>();
     private final TextField search = new TextField();
+    private final ComboBox<TransactionTypeFilter> typeFilter = new ComboBox<>();
     private final ComboBox<SortOption> sort = new ComboBox<>();
     private final Span total = new Span();
     private final Span income = new Span();
     private final Span expense = new Span();
     private final Span balance = new Span();
 
-    public FinanceView(FinanceUseCase finance, FinancePresenter presenter,
-                       FileStorage storage, IUserRepository userRepository) {
+    public FinanceView(FinanceUseCase finance, FinanceAiUseCase financeAi,
+                       FinancePresenter presenter, FileStorage storage,
+                       IUserRepository userRepository) {
         this.finance = finance;
+        this.financeAi = financeAi;
         this.presenter = presenter;
         this.storage = storage;
         this.user = AuthSession.currentUser(userRepository);
@@ -99,6 +110,13 @@ public class FinanceView extends VerticalLayout {
         search.setValueChangeMode(ValueChangeMode.LAZY);
         search.addValueChangeListener(e -> refresh());
 
+        typeFilter.setLabel("Tipe");
+        typeFilter.setItems(TransactionTypeFilter.values());
+        typeFilter.setItemLabelGenerator(TransactionTypeFilter::getLabel);
+        typeFilter.setAllowCustomValue(false);
+        typeFilter.setValue(TransactionTypeFilter.ALL);
+        typeFilter.addValueChangeListener(e -> refresh());
+
         sort.setLabel("Urutkan");
         sort.setPlaceholder("Pilih urutan");
         sort.setItems(SortOption.values());
@@ -107,6 +125,9 @@ public class FinanceView extends VerticalLayout {
         sort.addValueChangeListener(e -> refresh());
 
         Button reload = new Button("Muat Ulang", VaadinIcon.REFRESH.create(), e -> refresh());
+        Button generateAi = new Button("Generate AI", VaadinIcon.MAGIC.create(),
+                e -> openAiDialog());
+        generateAi.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         Button addIncome = new Button("Tambah Pemasukan", VaadinIcon.PLUS.create(),
                 e -> openForm(TransactionType.INCOME));
         addIncome.addThemeVariants(ButtonVariant.LUMO_SUCCESS);
@@ -114,7 +135,8 @@ public class FinanceView extends VerticalLayout {
                 e -> openForm(TransactionType.EXPENSE));
         addExpense.addThemeVariants(ButtonVariant.LUMO_ERROR);
 
-        HorizontalLayout bar = new HorizontalLayout(search, sort, reload, addIncome, addExpense);
+        HorizontalLayout bar = new HorizontalLayout(search, typeFilter, sort, reload,
+                generateAi, addIncome, addExpense);
         bar.setWidthFull();
         bar.setDefaultVerticalComponentAlignment(FlexComponent.Alignment.END);
         bar.getStyle().set("flex-wrap", "wrap");
@@ -156,6 +178,9 @@ public class FinanceView extends VerticalLayout {
 
     private void refresh() {
         List<Transaction> data = finance.search(user.getId(), search.getValue());
+        TransactionTypeFilter filter = typeFilter.getValue() == null
+                ? TransactionTypeFilter.ALL : typeFilter.getValue();
+        data = data.stream().filter(filter::matches).toList();
         if (sort.getValue() != null) {
             data = finance.sort(data, sort.getValue());
         }
@@ -219,6 +244,93 @@ public class FinanceView extends VerticalLayout {
             }
         });
         dialog.getFooter().add(cancel, save);
+        dialog.open();
+    }
+
+    /** Dialog Generate AI: prompt -> proses (async) -> preview -> simpan. */
+    private void openAiDialog() {
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle("Generate AI");
+        Span badge = new Span("AI");
+        badge.getElement().getThemeList().add("badge");
+        dialog.getHeader().add(badge);
+        dialog.setWidth("560px");
+
+        TextArea prompt = new TextArea("Catatan keuangan");
+        prompt.setPlaceholder("Contoh: gajian 5 juta, makan siang 25 ribu, bayar listrik 300 ribu");
+        prompt.setWidthFull();
+        prompt.setMinHeight("120px");
+
+        ProgressBar progress = new ProgressBar();
+        progress.setIndeterminate(true);
+        progress.setVisible(false);
+
+        List<AiGeneratedTransaction> generated = new ArrayList<>();
+        Grid<AiGeneratedTransaction> preview = new Grid<>();
+        preview.addColumn(AiGeneratedTransaction::description).setHeader("Keterangan");
+        preview.addColumn(t -> presenter.formatMoney(t.amount())).setHeader("Jumlah");
+        preview.addColumn(t -> presenter.typeLabel(t.type())).setHeader("Tipe");
+        preview.setAllRowsVisible(true);
+        preview.setVisible(false);
+
+        dialog.add(new VerticalLayout(prompt, progress, preview));
+
+        Button cancel = new Button("Batal", e -> dialog.close());
+        Button process = new Button("Proses AI");
+        Button save = new Button("Tambahkan ke Catatan");
+        save.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        save.setEnabled(false);
+
+        process.addClickListener(e -> {
+            String text = prompt.getValue();
+            UI ui = UI.getCurrent();
+            progress.setVisible(true);
+            process.setEnabled(false);
+            save.setEnabled(false);
+            preview.setVisible(false);
+            ui.setPollInterval(500);
+
+            Runnable finish = () -> {
+                progress.setVisible(false);
+                process.setEnabled(true);
+                ui.setPollInterval(-1);
+            };
+
+            CompletableFuture.runAsync(() -> {
+                try {
+                    List<AiGeneratedTransaction> items = financeAi.generateTransactions(text);
+                    ui.access(() -> {
+                        generated.clear();
+                        generated.addAll(items);
+                        preview.setItems(generated);
+                        preview.setVisible(true);
+                        save.setEnabled(true);
+                        finish.run();
+                    });
+                } catch (DomainException | RuntimeException ex) {
+                    ui.access(() -> {
+                        Notification.show(presenter.failure(ex.getMessage()))
+                                .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                        finish.run();
+                    });
+                }
+            });
+        });
+
+        save.addClickListener(e -> {
+            try {
+                List<Transaction> saved =
+                        financeAi.saveGeneratedTransactions(user.getId(), new ArrayList<>(generated));
+                Notification.show(saved.size() + " transaksi berhasil ditambahkan");
+                dialog.close();
+                refresh();
+            } catch (DomainException ex) {
+                Notification.show(presenter.failure(ex.getMessage()))
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+            }
+        });
+
+        dialog.getFooter().add(cancel, process, save);
         dialog.open();
     }
 
