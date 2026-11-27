@@ -4,6 +4,14 @@ import java.util.Comparator;
 
 public enum SortOption {
 
+    NEWEST_FIRST("Terbaru",
+            Comparator.comparing(Transaction::getCreatedAt, Comparator.reverseOrder())
+                    .thenComparing(Transaction::getId, Comparator.reverseOrder())),
+
+    OLDEST_FIRST("Terlama",
+            Comparator.comparing(Transaction::getCreatedAt)
+                    .thenComparing(Transaction::getId)),
+
     AMOUNT_ASC("Jumlah naik",
             Comparator.comparingLong(Transaction::getAmount)),
 

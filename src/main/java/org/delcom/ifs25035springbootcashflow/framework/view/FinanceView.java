@@ -118,10 +118,10 @@ public class FinanceView extends VerticalLayout {
         typeFilter.addValueChangeListener(e -> refresh());
 
         sort.setLabel("Urutkan");
-        sort.setPlaceholder("Pilih urutan");
         sort.setItems(SortOption.values());
         sort.setItemLabelGenerator(SortOption::getLabel);
-        sort.setClearButtonVisible(true);
+        sort.setAllowCustomValue(false);
+        sort.setValue(SortOption.NEWEST_FIRST);
         sort.addValueChangeListener(e -> refresh());
 
         Button reload = new Button("Muat Ulang", VaadinIcon.REFRESH.create(), e -> refresh());
@@ -181,9 +181,8 @@ public class FinanceView extends VerticalLayout {
         TransactionTypeFilter filter = typeFilter.getValue() == null
                 ? TransactionTypeFilter.ALL : typeFilter.getValue();
         data = data.stream().filter(filter::matches).toList();
-        if (sort.getValue() != null) {
-            data = finance.sort(data, sort.getValue());
-        }
+        SortOption option = sort.getValue() == null ? SortOption.NEWEST_FIRST : sort.getValue();
+        data = finance.sort(data, option);
         grid.setItems(data);
 
         FinanceUseCase.Summary summary = finance.getSummary(user.getId());

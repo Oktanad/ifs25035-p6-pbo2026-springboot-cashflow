@@ -37,11 +37,34 @@ class SortOptionTest {
     }
 
     @Test
+    void sortsByDate() {
+        List<Transaction> data = List.of(
+                t(1, 300, TransactionType.EXPENSE, 1),
+                t(2, 100, TransactionType.INCOME, 3),
+                t(3, 200, TransactionType.INCOME, 2));
+
+        assertEquals(List.of(2, 3, 1), ids(SortOption.NEWEST_FIRST, data));
+        assertEquals(List.of(1, 3, 2), ids(SortOption.OLDEST_FIRST, data));
+    }
+
+    @Test
+    void sameTimestampFallsBackToIdOrder() {
+        List<Transaction> data = List.of(
+                t(10, 1, TransactionType.INCOME, 5),
+                t(11, 1, TransactionType.INCOME, 5));
+
+        assertEquals(List.of(11, 10), ids(SortOption.NEWEST_FIRST, data));
+        assertEquals(List.of(10, 11), ids(SortOption.OLDEST_FIRST, data));
+    }
+
+    @Test
     void labelsAreSet() {
         for (SortOption o : SortOption.values()) {
             assertNotNull(o.getLabel());
             assertNotNull(o.getComparator());
         }
-        assertEquals(4, SortOption.values().length);
+        assertEquals(6, SortOption.values().length);
+        assertEquals("Terbaru", SortOption.NEWEST_FIRST.getLabel());
+        assertEquals("Terlama", SortOption.OLDEST_FIRST.getLabel());
     }
 }
