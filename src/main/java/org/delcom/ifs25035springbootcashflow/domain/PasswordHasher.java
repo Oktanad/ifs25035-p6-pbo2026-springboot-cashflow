@@ -11,16 +11,19 @@ public final class PasswordHasher {
     }
 
     public static String hash(String rawPassword) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] bytes = digest.digest(rawPassword.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(bytes);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 tidak tersedia", e);
-        }
+        return digest("SHA-256", rawPassword);
     }
 
     public static boolean verify(String rawPassword, String hash) {
         return hash(rawPassword).equals(hash);
+    }
+
+    static String digest(String algorithm, String rawPassword) {
+        try {
+            MessageDigest md = MessageDigest.getInstance(algorithm);
+            return HexFormat.of().formatHex(md.digest(rawPassword.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Algoritma tidak tersedia: " + algorithm, e);
+        }
     }
 }
