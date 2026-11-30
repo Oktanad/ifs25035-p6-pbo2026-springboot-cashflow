@@ -51,7 +51,11 @@ public class OpenAiFinanceService implements IFinanceAiService {
     }
 
     private String send(String body) throws DomainException {
-        String url = endpoint.replaceAll("/+$", "") + "/chat/completions";
+        String base = endpoint;
+        while (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        String url = base + "/chat/completions";
         HttpResponse<String> response;
         try {
             HttpRequest request = HttpRequest.newBuilder(URI.create(url))
